@@ -1,0 +1,16 @@
+---
+description: Guardrails for governed market data API generation
+alwaysApply: true
+---
+
+# Business API Governance
+
+- Read the Business Data API Conventions Confluence doc before generating or modifying any business-facing data API.
+- Never generate a data-returning endpoint without an entitlements check.
+- Never return `real_time` data to a subscriber that is not entitled to `real_time` latency.
+- Never silently downgrade latency; return an explicit downgrade message or a structured entitlement error.
+- Never write raw SQL directly in an API handler. Store SQL in `/sql-templates`.
+- Always write a `usage_audit_log` entry for instrument-level pricing access, including denied access.
+- Always generate or update an OpenAPI spec in `/specs` alongside new endpoints.
+- Always add a versioned changelog entry for new APIs.
+- Do not add Supabase RLS as the demo entitlement mechanism; enforcement belongs in the generated API layer.

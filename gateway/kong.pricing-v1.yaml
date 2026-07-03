@@ -1,0 +1,27 @@
+# Mock Kong gateway config stub for pricing API v1
+# DO NOT commit production secrets, real keys, or customer credentials.
+
+_format_version: "3.0"
+
+services:
+  - name: market-data-pricing-v1
+    url: http://market-data-api:3000
+    routes:
+      - name: pricing-instruments-prices-v1
+        paths:
+          - /api/v1/pricing/instruments
+        methods:
+          - GET
+        strip_path: false
+        plugins:
+          - name: key-auth
+            config:
+              key_names:
+                - apikey
+              hide_credentials: true
+            # Placeholder — replace with production auth plugin configuration
+          - name: rate-limiting
+            config:
+              minute: 100
+              policy: local
+            # Placeholder — replace with production rate-limit policy

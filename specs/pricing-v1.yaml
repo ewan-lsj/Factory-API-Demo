@@ -1,0 +1,199 @@
+openapi: 3.1.0
+info:
+  title: LSEG Market Data Pricing API
+  version: 1.0.0
+  description: |
+    Governed business-facing pricing API for licensed market data access.
+    Enforces subscriber entitlements for tier, asset class, latency, region,
+    and redistribution rights before returning instrument-level pricing.
+
+servers:
+  - url: http://localhost:3000
+    description: Local development
+
+paths:
+  /api/v1/pricing/instruments/{ticker}/prices:
+    get:
+      operationId: getInstrumentPrice
+      summary: Get latest price for an instrument
+      description: |
+        Returns the latest price for the given instrument ticker, governed by
+        subscriber entitlements. Writes a usage audit log entry for every
+        instrument-level access (entitled or denied).
+      tags:
+        - pricing
+      parameters:
+        - name: ticker
+          in: path
+          required: true
+          schema:
+            type: string
+          example: AAPL
+        - name: x-subscriber-id
+          in: header
+          required: true
+          schema:
+            type: string
+            format: uuid
+          description: UUID of the requesting subscriber
+        - name: latency
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [real_time, delayed, eod]
+            default: real_time
+          description: Requested price latency
+        - name: redistribute
+          in: query
+          required: false
+          schema:
+            type: boolean
+            default: false
+          description: Whether the subscriber intends to redistribute the data
+      responses:
+        "200":
+          description: Price data returned (possibly with latency downgrade)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PriceResponse"
+              examples:
+                entitled:
+                  summary: Entitled real-time access
+                  value:
+                    ticker: AAPL
+                    instrument_id: "550e8400-e29b-41d4-a716-446655440000"
+                    price: 189.50
+                    currency: USD
+                    price_type: real_time
+                    as_of_timestamp: "2026-07-03T08:00:00Z"
+                    requested_latency: real_time
+                    effective_latency: real_time
+                    downgraded: false
+                downgraded:
+                  summary: Latency downgrade
+                  value:
+                    ticker: AAPL
+                    instrument_id: "550e8400-e29b-41d4-a716-446655440000"
+                    price: 189.25
+                    currency: USD
+                    price_type: delayed
+                    as_of_timestamp: "2026-07-03T07:45:00Z"
+                    requested_latency: real_time
+                    effective_latency: delayed
+                    downgraded: true
+                    downgrade_message: "Requested latency 'real_time' is not entitled. Serving 'delayed' instead."
+        "401":
+          description: Missing or invalid subscriber identification
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Entitlement denied
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EntitlementErrorResponse"
+              examples:
+                assetClassDenied:
+                  value:
+                    error: ENTITLEMENT_ASSET_CLASS_DENIED
+                    message: "Subscriber tier 'end_of_day' is not entitled to asset class 'fx'."
+                regionDenied:
+                  value:
+                    error: ENTITLEMENT_REGION_DENIED
+                    message: "Subscriber region 'APAC' is not within entitled region scope."
+                redistributionDenied:
+                  value:
+                    error: ENTITLEMENT_REDISTRIBUTION_DENIED
+                    message: Subscriber is not entitled to redistribute this data.
+                latencyDenied:
+                  value:
+                    error: ENTITLEMENT_LATENCY_DENIED
+                    message: "Subscriber tier 'end_of_day' is not entitled to latency 'real_time'."
+        "404":
+          description: Subscriber, instrument, or price not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          description: Audit write failed — pricing data withheld (fail-closed)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                error: AUDIT_WRITE_FAILED
+                message: Unable to record usage audit log. Pricing data withheld.
+
+components:
+  schemas:
+    PriceResponse:
+      type: object
+      required:
+        - ticker
+        - instrument_id
+        - price
+        - currency
+        - price_type
+        - as_of_timestamp
+        - requested_latency
+        - effective_latency
+        - downgraded
+      properties:
+        ticker:
+          type: string
+        instrument_id:
+          type: string
+          format: uuid
+        price:
+          type: number
+        currency:
+          type: string
+        price_type:
+          type: string
+          enum: [real_time, delayed, eod]
+        as_of_timestamp:
+          type: string
+          format: date-time
+        requested_latency:
+          type: string
+          enum: [real_time, delayed, eod]
+        effective_latency:
+          type: string
+          enum: [real_time, delayed, eod]
+        downgraded:
+          type: boolean
+        downgrade_message:
+          type: string
+          description: Present when downgraded is true
+
+    EntitlementErrorResponse:
+      type: object
+      required:
+        - error
+        - message
+      properties:
+        error:
+          type: string
+          enum:
+            - ENTITLEMENT_ASSET_CLASS_DENIED
+            - ENTITLEMENT_REGION_DENIED
+            - ENTITLEMENT_REDISTRIBUTION_DENIED
+            - ENTITLEMENT_LATENCY_DENIED
+        message:
+          type: string
+
+    ErrorResponse:
+      type: object
+      required:
+        - error
+        - message
+      properties:
+        error:
+          type: string
+        message:
+          type: string

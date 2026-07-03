@@ -1,0 +1,138 @@
+openapi: 3.1.0
+info:
+  title: LSEG Market Data Pricing API
+  version: 1.0.0
+  description: Governed instrument-level pricing access with entitlement enforcement and audit logging.
+servers:
+  - url: http://localhost:3000
+paths:
+  /api/v1/pricing/instruments/{ticker}/prices:
+    get:
+      summary: Get instrument price for a licensed subscriber
+      operationId: getInstrumentPrice
+      parameters:
+        - name: ticker
+          in: path
+          required: true
+          schema:
+            type: string
+          example: VOD.L
+        - name: latency
+          in: query
+          required: true
+          schema:
+            type: string
+            enum: [real_time, delayed, eod]
+        - name: redistribution
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: ["true", "false", "1", "0"]
+        - name: X-Subscriber-Id
+          in: header
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Licensed pricing payload
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PricingSuccessResponse"
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Entitlement denied
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EntitlementErrorResponse"
+components:
+  schemas:
+    PricingSuccessResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          $ref: "#/components/schemas/InstrumentPrice"
+        latencyDowngrade:
+          nullable: true
+          allOf:
+            - $ref: "#/components/schemas/LatencyDowngrade"
+    InstrumentPrice:
+      type: object
+      required:
+        - instrument_id
+        - ticker
+        - instrument_name
+        - asset_class
+        - exchange
+        - country
+        - price
+        - currency
+        - price_type
+        - as_of_timestamp
+      properties:
+        instrument_id:
+          type: string
+          format: uuid
+        ticker:
+          type: string
+        instrument_name:
+          type: string
+        asset_class:
+          type: string
+        exchange:
+          type: string
+        country:
+          type: string
+        price:
+          type: string
+        currency:
+          type: string
+        price_type:
+          type: string
+          enum: [real_time, delayed, eod]
+        as_of_timestamp:
+          type: string
+          format: date-time
+    LatencyDowngrade:
+      type: object
+      required: [requestedLatency, effectiveLatency, downgradeMessage]
+      properties:
+        requestedLatency:
+          type: string
+          enum: [real_time, delayed, eod]
+        effectiveLatency:
+          type: string
+          enum: [real_time, delayed, eod]
+        downgradeMessage:
+          type: string
+    EntitlementErrorResponse:
+      type: object
+      required: [error, message]
+      properties:
+        error:
+          type: string
+          enum:
+            - ENTITLEMENT_LATENCY_DENIED
+            - ENTITLEMENT_ASSET_CLASS_DENIED
+            - ENTITLEMENT_REGION_DENIED
+            - ENTITLEMENT_REDISTRIBUTION_DENIED
+        message:
+          type: string
+    ErrorResponse:
+      type: object
+      required: [error, message]
+      properties:
+        error:
+          type: string
+        message:
+          type: string

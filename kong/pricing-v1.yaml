@@ -1,0 +1,23 @@
+_format_version: "3.0"
+services:
+  - name: market-data-api-upstream
+    url: http://market-data-api:3000
+    routes:
+      - name: pricing-v1-instrument-prices
+        paths:
+          - /api/v1/pricing/instruments
+        methods:
+          - GET
+        strip_path: false
+        plugins:
+          - name: key-auth
+            config:
+              key_names:
+                - apikey
+              hide_credentials: true
+            enabled: true
+          - name: rate-limiting
+            config:
+              minute: 120
+              policy: local
+            enabled: true

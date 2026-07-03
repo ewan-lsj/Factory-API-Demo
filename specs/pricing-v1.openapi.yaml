@@ -1,0 +1,163 @@
+openapi: 3.1.0
+info:
+  title: LSEG Market Data API
+  version: 1.0.0
+  description: Governed business-facing market reference and pricing data API.
+servers:
+  - url: http://localhost:3000
+    description: Local development
+paths:
+  /api/v1/pricing/instruments/{ticker}/prices:
+    get:
+      summary: Get instrument prices
+      description: Returns licensed instrument-level pricing after entitlement checks and audit logging.
+      operationId: getInstrumentPrices
+      parameters:
+        - name: ticker
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: latency
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [real_time, delayed, eod]
+            default: real_time
+        - name: redistribution
+          in: query
+          required: false
+          schema:
+            type: boolean
+            default: false
+        - name: X-Subscriber-Id
+          in: header
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Licensed pricing data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PricingResponse"
+        "403":
+          description: Entitlement denied
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EntitlementError"
+        "404":
+          description: Subscriber or instrument not found
+        "503":
+          description: Audit write failed (fail-closed)
+  /api/v1/reference/instruments:
+    get:
+      summary: List reference instruments
+      description: Returns reference instruments filtered by subscriber entitlements.
+      operationId: listReferenceInstruments
+      parameters:
+        - name: redistribution
+          in: query
+          required: false
+          schema:
+            type: boolean
+            default: false
+        - name: X-Subscriber-Id
+          in: header
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Reference instrument list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  instruments:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/ReferenceInstrument"
+        "403":
+          description: Entitlement denied
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EntitlementError"
+components:
+  schemas:
+    LatencyDowngrade:
+      type: object
+      required: [requested, served, message]
+      properties:
+        requested:
+          type: string
+          enum: [real_time, delayed, eod]
+        served:
+          type: string
+          enum: [real_time, delayed, eod]
+        message:
+          type: string
+    PricingResponse:
+      type: object
+      required: [ticker, latency, requested_latency, prices]
+      properties:
+        ticker:
+          type: string
+        latency:
+          type: string
+          enum: [real_time, delayed, eod]
+        requested_latency:
+          type: string
+          enum: [real_time, delayed, eod]
+        downgrade:
+          $ref: "#/components/schemas/LatencyDowngrade"
+        prices:
+          type: array
+          items:
+            type: object
+            required: [price, currency, price_type, as_of_timestamp]
+            properties:
+              price:
+                type: string
+              currency:
+                type: string
+              price_type:
+                type: string
+                enum: [real_time, delayed, eod]
+              as_of_timestamp:
+                type: string
+                format: date-time
+    ReferenceInstrument:
+      type: object
+      required: [ticker, name, asset_class, exchange, country]
+      properties:
+        ticker:
+          type: string
+        name:
+          type: string
+        asset_class:
+          type: string
+        exchange:
+          type: string
+        country:
+          type: string
+    EntitlementError:
+      type: object
+      required: [error, message]
+      properties:
+        error:
+          type: string
+          enum:
+            - ENTITLEMENT_LATENCY_DENIED
+            - ENTITLEMENT_ASSET_CLASS_DENIED
+            - ENTITLEMENT_REGION_DENIED
+            - ENTITLEMENT_REDISTRIBUTION_DENIED
+        message:
+          type: string

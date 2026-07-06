@@ -18,5 +18,8 @@ build/
 .next/
 out/
 
+# Test artifacts (generated locally; implementation summary is checked in)
+artifacts/test-results.txt
+
 # Misc
 .DS_Store

@@ -1,0 +1,52 @@
+_format_version: "3.0"
+_info:
+  name: business-data-api-pricing-v1
+  description: Mock Kong gateway stub for governed pricing API v1. No production secrets.
+
+services:
+  - name: business-data-api-upstream
+    url: http://business-data-api:3000
+    protocol: http
+    connect_timeout: 5000
+    write_timeout: 60000
+    read_timeout: 60000
+    retries: 2
+
+routes:
+  - name: pricing-instruments-v1
+    service: business-data-api-upstream
+    paths:
+      - /api/v1/pricing/instruments
+    methods:
+      - GET
+    strip_path: false
+    preserve_host: false
+    tags:
+      - pricing
+      - v1
+
+plugins:
+  - name: key-auth
+    route: pricing-instruments-v1
+    config:
+      key_names:
+        - apikey
+      hide_credentials: true
+    enabled: true
+    tags:
+      - auth-placeholder
+
+  - name: rate-limiting
+    route: pricing-instruments-v1
+    config:
+      minute: 120
+      policy: local
+      limit_by: consumer
+    enabled: true
+    tags:
+      - rate-limit-placeholder
+
+consumers:
+  - username: demo-subscriber-placeholder
+    tags:
+      - demo-only

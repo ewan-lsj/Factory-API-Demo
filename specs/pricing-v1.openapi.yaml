@@ -1,0 +1,141 @@
+openapi: 3.1.0
+info:
+  title: Business Data API - Pricing v1
+  version: 1.0.0
+  description: |
+    Governed instrument-level pricing API with entitlement checks, audit logging,
+    and latency-aware caching. Subscriber tier, region, and asset class are
+    resolved server-side; clients must not supply trusted entitlement values.
+servers:
+  - url: http://localhost:3000
+    description: Local development
+paths:
+  /api/v1/pricing/instruments/{ticker}/prices:
+    get:
+      operationId: getInstrumentPrice
+      summary: Get instrument price at requested latency
+      description: |
+        Returns licensed pricing data for a single instrument after entitlement
+        checks. Every instrument-level access writes one `usage_audit_log` row.
+        Entitlement failures return structured 403 responses without silent latency
+        downgrades.
+      parameters:
+        - name: ticker
+          in: path
+          required: true
+          schema:
+            type: string
+          example: VOD.L
+        - name: x-subscriber-id
+          in: header
+          required: true
+          schema:
+            type: string
+            format: uuid
+          description: Demo subscriber identity header. Production deployments should map API keys to subscribers server-side.
+        - name: price_type
+          in: query
+          required: true
+          schema:
+            type: string
+            enum: [real_time, delayed, eod]
+          description: Requested pricing latency.
+        - name: redistribution
+          in: query
+          required: false
+          schema:
+            type: boolean
+            default: false
+          description: Whether the caller intends to redistribute the returned data.
+      responses:
+        '200':
+          description: Licensed pricing data
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PricingSuccessResponse'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Entitlement denied
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EntitlementErrorResponse'
+        '404':
+          description: Subscriber, instrument, or price not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EntitlementErrorResponse'
+        '500':
+          description: Audit failure or internal error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+components:
+  schemas:
+    PricingSuccessResponse:
+      type: object
+      required:
+        - ticker
+        - instrument_id
+        - price_type
+        - price
+        - currency
+        - as_of_timestamp
+        - subscriber_tier
+        - redistribution
+      properties:
+        ticker:
+          type: string
+        instrument_id:
+          type: string
+          format: uuid
+        price_type:
+          type: string
+          enum: [real_time, delayed, eod]
+        price:
+          type: number
+        currency:
+          type: string
+        as_of_timestamp:
+          type: string
+          format: date-time
+        subscriber_tier:
+          type: string
+          enum: [real_time, delayed_15min, end_of_day]
+        redistribution:
+          type: boolean
+    EntitlementErrorResponse:
+      type: object
+      required:
+        - error
+        - message
+      properties:
+        error:
+          type: string
+          enum:
+            - SUBSCRIBER_NOT_FOUND
+            - INSTRUMENT_NOT_FOUND
+            - ENTITLEMENT_ASSET_CLASS_DENIED
+            - ENTITLEMENT_LATENCY_DENIED
+            - ENTITLEMENT_REGION_DENIED
+            - ENTITLEMENT_REDISTRIBUTION_DENIED
+        message:
+          type: string
+    ErrorResponse:
+      type: object
+      required:
+        - error
+        - message
+      properties:
+        error:
+          type: string
+        message:
+          type: string

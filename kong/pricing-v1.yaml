@@ -1,0 +1,39 @@
+_format_version: "3.0"
+_info:
+  select_tags:
+    - pricing-v1
+services:
+  - name: business-data-api-upstream
+    url: http://business-data-api:3000
+    tags:
+      - pricing-v1
+routes:
+  - name: pricing-instrument-prices-v1
+    service: business-data-api-upstream
+    paths:
+      - /api/v1/pricing/instruments
+    strip_path: false
+    methods:
+      - GET
+    tags:
+      - pricing-v1
+plugins:
+  - name: key-auth
+    service: business-data-api-upstream
+    config:
+      key_names:
+        - apikey
+      hide_credentials: true
+  - name: rate-limiting
+    service: business-data-api-upstream
+    config:
+      minute: 120
+      policy: local
+  - name: request-transformer
+    route: pricing-instrument-prices-v1
+    config:
+      add:
+        headers:
+          - "x-subscriber-id:$(consumer.custom_id)"
+# Mock Kong stub for demo only. Production maps authenticated consumer identity
+# to x-subscriber-id. No real credentials are included in this file.

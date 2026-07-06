@@ -1,0 +1,149 @@
+openapi: 3.1.0
+info:
+  title: Business Data Pricing API
+  version: 1.0.0
+  description: |
+    Governed instrument-level pricing API with entitlement checks, audit logging,
+    and latency-scoped caching. Subscriber identity is provided by the API gateway
+    via the `x-subscriber-id` header in this demo environment.
+servers:
+  - url: http://localhost:3000
+    description: Local development
+paths:
+  /api/v1/pricing/instruments/{ticker}/prices:
+    get:
+      operationId: getInstrumentPrice
+      summary: Get instrument-level price for a licensed subscriber
+      tags: [pricing]
+      parameters:
+        - name: ticker
+          in: path
+          required: true
+          schema:
+            type: string
+          example: AAPL.O
+        - name: latency
+          in: query
+          required: true
+          schema:
+            type: string
+            enum: [real_time, delayed, eod]
+          description: Requested pricing latency
+        - name: redistribution
+          in: query
+          required: false
+          schema:
+            type: boolean
+          description: Redistribution intent for licensed use evaluation
+        - name: x-subscriber-id
+          in: header
+          required: true
+          schema:
+            type: string
+            format: uuid
+          description: Gateway-authenticated subscriber identifier mapped to subscribers.id
+        - name: x-redistribution-intent
+          in: header
+          required: false
+          schema:
+            type: string
+            enum: ["true", "false"]
+          description: Alternative redistribution intent header
+      responses:
+        "200":
+          description: Licensed pricing returned after entitlement and audit checks
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PriceResponse"
+        "401":
+          description: Missing subscriber identity
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Entitlement denied
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EntitlementErrorResponse"
+        "404":
+          description: Subscriber, instrument, or entitlement policy not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          description: Audit write failed; licensed data not returned (fail closed)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+components:
+  schemas:
+    PriceResponse:
+      type: object
+      required:
+        - ticker
+        - instrument_name
+        - asset_class
+        - exchange
+        - country
+        - price
+        - currency
+        - price_type
+        - as_of_timestamp
+        - served_latency
+      properties:
+        ticker:
+          type: string
+        instrument_name:
+          type: string
+        asset_class:
+          type: string
+          enum: [equity, fixed_income, fx, index]
+        exchange:
+          type: string
+        country:
+          type: string
+        price:
+          type: string
+        currency:
+          type: string
+        price_type:
+          type: string
+          enum: [real_time, delayed, eod]
+        as_of_timestamp:
+          type: string
+          format: date-time
+        served_latency:
+          type: string
+          enum: [real_time, delayed, eod]
+          description: Latency actually served (matches price_type; no silent downgrade)
+    EntitlementErrorResponse:
+      type: object
+      required: [error, code, message]
+      properties:
+        error:
+          type: string
+          example: Forbidden
+        code:
+          type: string
+          enum:
+            - ENTITLEMENT_LATENCY_DENIED
+            - ENTITLEMENT_ASSET_CLASS_DENIED
+            - ENTITLEMENT_REGION_DENIED
+            - ENTITLEMENT_REDISTRIBUTION_DENIED
+        message:
+          type: string
+    ErrorResponse:
+      type: object
+      required: [error, code, message]
+      properties:
+        error:
+          type: string
+        code:
+          type: string
+        message:
+          type: string

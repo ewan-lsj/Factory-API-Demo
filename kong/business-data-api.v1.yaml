@@ -1,0 +1,27 @@
+_format_version: "3.0"
+
+# Mock Kong gateway stub — no production secrets or credentials.
+services:
+  - name: business-data-api-v1
+    url: http://business-data-api.upstream.svc.cluster.local:3000
+    routes:
+      - name: pricing-instrument-prices-v1
+        paths:
+          - /api/v1/pricing/instruments/
+        strip_path: false
+        methods:
+          - GET
+    plugins:
+      - name: key-auth
+        config:
+          key_names:
+            - apikey
+          hide_credentials: true
+        enabled: true
+        # Placeholder: replace with real Kong consumer/key-auth configuration in deployment.
+      - name: rate-limiting
+        config:
+          minute: 120
+          policy: local
+        enabled: true
+        # Placeholder rate limit for demo; tune per subscriber tier in production.

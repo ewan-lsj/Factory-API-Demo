@@ -1,0 +1,147 @@
+openapi: 3.1.0
+info:
+  title: Business Data API
+  version: 1.0.0
+  description: Governed market data API with entitlement checks and audit logging.
+
+servers:
+  - url: http://localhost:3000
+    description: Local development
+
+paths:
+  /api/v1/pricing/instruments/{ticker}/prices:
+    get:
+      operationId: getInstrumentPrice
+      summary: Get instrument price with entitlement enforcement
+      tags: [pricing]
+      parameters:
+        - name: ticker
+          in: path
+          required: true
+          schema:
+            type: string
+          example: AAPL.O
+        - name: x-subscriber-id
+          in: header
+          required: true
+          schema:
+            type: string
+            format: uuid
+          description: Subscriber identity used to resolve tier and region.
+        - name: latency
+          in: query
+          required: true
+          schema:
+            type: string
+            enum: [real_time, delayed, eod]
+        - name: redistribution
+          in: query
+          required: false
+          schema:
+            type: boolean
+            default: false
+      responses:
+        "200":
+          description: Licensed price data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PricingSuccessResponse"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Entitlement denied
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EntitlementErrorResponse"
+        "404":
+          description: Subscriber, instrument, or price not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Audit or server failure (fail-closed for licensed data)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+components:
+  schemas:
+    PricingSuccessResponse:
+      type: object
+      required: [data, entitlement, meta]
+      properties:
+        data:
+          type: object
+          properties:
+            instrument:
+              type: object
+              properties:
+                ticker: { type: string }
+                name: { type: string }
+                asset_class:
+                  type: string
+                  enum: [equity, fixed_income, fx, index]
+                exchange: { type: string }
+                country: { type: string }
+            price:
+              type: object
+              properties:
+                value: { type: number }
+                currency: { type: string }
+                latency:
+                  type: string
+                  enum: [real_time, delayed, eod]
+                as_of_timestamp: { type: string, format: date-time }
+        entitlement:
+          type: object
+          properties:
+            subscriber_id: { type: string, format: uuid }
+            tier:
+              type: string
+              enum: [real_time, delayed_15min, end_of_day]
+            requested_latency:
+              type: string
+              enum: [real_time, delayed, eod]
+            served_latency:
+              type: string
+              enum: [real_time, delayed, eod]
+            redistribution: { type: boolean }
+            licensed_use: { type: boolean, enum: [true] }
+        meta:
+          type: object
+          properties:
+            api_version: { type: string, enum: [v1] }
+            cache_hit: { type: boolean }
+            as_of_timestamp: { type: string, format: date-time }
+
+    EntitlementErrorResponse:
+      allOf:
+        - $ref: "#/components/schemas/ErrorResponse"
+      example:
+        error:
+          code: ENTITLEMENT_LATENCY_DENIED
+          message: Subscriber tier 'delayed_15min' is not entitled to 'real_time' latency.
+          details:
+            subscriber_tier: delayed_15min
+            requested_latency: real_time
+            allowed_latencies: [delayed, eod]
+
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code: { type: string }
+            message: { type: string }
+            details: { type: object, additionalProperties: true }

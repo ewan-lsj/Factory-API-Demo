@@ -1,0 +1,24 @@
+
+> business-data-api@1.0.0 test
+> vitest run
+
+
+ RUN  v3.2.7 /workspace
+
+ ✓ tests/no-raw-sql.test.ts (5 tests) 3ms
+ ✓ tests/entitlements.test.ts (6 tests) 3ms
+ ✓ tests/pricing-service.test.ts (4 tests) 6ms
+ ✓ tests/pricing-route.test.ts (2 tests) 45ms
+ ✓ tests/integration.test.ts (2 tests) 3139ms
+   ✓ integration: pricing against Supabase > allows real_time subscriber and writes licensed audit row  2037ms
+   ✓ integration: pricing against Supabase > denies delayed subscriber real_time and writes denied audit row  1087ms
+
+ Test Files  5 passed (5)
+      Tests  19 passed (19)
+   Start at  10:54:07
+   Duration  3.40s (transform 136ms, setup 0ms, collect 347ms, tests 3.20s, environment 1ms, prepare 285ms)
+
+
+> business-data-api@1.0.0 build
+> tsc
+

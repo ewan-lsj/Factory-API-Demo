@@ -6,21 +6,21 @@
  RUN  v3.2.7 /workspace
 
  ✓ tests/sql-governance.test.ts (3 tests) 2ms
- ✓ tests/entitlements.test.ts (5 tests) 2ms
- ✓ tests/http.test.ts (3 tests) 1478ms
-   ✓ HTTP /api/v1/pricing/instruments/{ticker}/prices > returns 200 for entitled request  760ms
-   ✓ HTTP /api/v1/pricing/instruments/{ticker}/prices > returns 403 ENTITLEMENT_LATENCY_DENIED for delayed subscriber requesting real_time  695ms
- ✓ tests/integration.test.ts (7 tests) 6901ms
-   ✓ getInstrumentPrice integration > returns real_time pricing for entitled subscriber  1524ms
-   ✓ getInstrumentPrice integration > denies real_time latency for delayed subscriber with audit  1809ms
-   ✓ getInstrumentPrice integration > allows eod equity for end_of_day EMEA subscriber  468ms
-   ✓ getInstrumentPrice integration > denies fx asset class for end_of_day subscriber  824ms
-   ✓ getInstrumentPrice integration > denies APAC region for delayed subscriber  681ms
-   ✓ getInstrumentPrice integration > denies redistribution when subscriber lacks rights  455ms
-   ✓ getInstrumentPrice integration > isolates cache between subscriber tiers  1128ms
+ ✓ tests/entitlements.test.ts (5 tests) 3ms
+ ✓ tests/http.test.ts (3 tests) 3175ms
+   ✓ HTTP /api/v1/pricing/instruments/{ticker}/prices > returns 200 for entitled request  2287ms
+   ✓ HTTP /api/v1/pricing/instruments/{ticker}/prices > returns 403 ENTITLEMENT_LATENCY_DENIED for delayed subscriber requesting real_time  863ms
+ ✓ tests/integration.test.ts (7 tests) 9573ms
+   ✓ getInstrumentPrice integration > returns real_time pricing for entitled subscriber  3043ms
+   ✓ getInstrumentPrice integration > denies real_time latency for delayed subscriber with audit  2203ms
+   ✓ getInstrumentPrice integration > allows eod equity for end_of_day EMEA subscriber  494ms
+   ✓ getInstrumentPrice integration > denies fx asset class for end_of_day subscriber  1249ms
+   ✓ getInstrumentPrice integration > denies APAC region for delayed subscriber  1035ms
+   ✓ getInstrumentPrice integration > denies redistribution when subscriber lacks rights  445ms
+   ✓ getInstrumentPrice integration > isolates cache between subscriber tiers  1092ms
 
  Test Files  4 passed (4)
       Tests  18 passed (18)
-   Start at  11:25:33
-   Duration  7.16s (transform 133ms, setup 0ms, collect 315ms, tests 8.38s, environment 0ms, prepare 191ms)
+   Start at  09:22:04
+   Duration  9.84s (transform 141ms, setup 0ms, collect 343ms, tests 12.75s, environment 1ms, prepare 223ms)
 

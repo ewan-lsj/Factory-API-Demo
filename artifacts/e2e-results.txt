@@ -1,0 +1,16 @@
+# E2E curl validation (2026-07-13T13:48:21Z)
+
+## Allowed delayed pricing (subscriber_id query param)
+{"instrument":{"ticker":"AAPL.O","name":"Apple Inc.","asset_class":"equity","exchange":"XNAS","country":"US"},"price":{"value":214.10568,"currency":"USD","price_type":"delayed","as_of_timestamp":"2026-07-02T22:49:05.013601+00:00"},"entitlement":{"subscriber_id":"00000000-0000-0000-0000-000000000105","subscriber_tier":"delayed_15min","requested_latency":"delayed","served_latency":"delayed","redistribution_intent":false},"latency_downgraded":false}
+
+## Denied real_time for delayed tier
+{"error":"ENTITLEMENT_LATENCY_DENIED","message":"Requested latency 'real_time' is not entitled for this subscriber tier."}
+HTTP 403
+
+## Denied redistribution
+{"error":"ENTITLEMENT_REDISTRIBUTION_DENIED","message":"Redistribution is not permitted for this subscriber and tier."}
+HTTP 403
+
+## Reference endpoint allowed
+{"instrument":{"ticker":"AAPL.O","name":"Apple Inc.","asset_class":"equity","exchange":"XNAS","country":"US"},"entitlement":{"subscriber_id":"00000000-0000-0000-0000-000000000101","subscriber_tier":"real_time","redistribution_intent":false}}
+HTTP 200

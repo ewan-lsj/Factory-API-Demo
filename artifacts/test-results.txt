@@ -1,0 +1,26 @@
+
+> business-data-api@1.0.0 test
+> vitest run
+
+
+ RUN  v3.2.7 /workspace
+
+ ✓ tests/entitlements.test.ts (7 tests) 3ms
+ ✓ tests/governance-static.test.ts (3 tests) 17ms
+ ✓ tests/sql-template-governance.test.ts (3 tests) 26ms
+ ✓ tests/audit.test.ts (3 tests) 4ms
+ ✓ tests/cache.test.ts (3 tests) 2ms
+ ✓ tests/pricing-route.test.ts (5 tests) 55ms
+ ✓ tests/reference-route.test.ts (6 tests) 52ms
+ ✓ tests/smoke/pricing-smoke.test.ts (5 tests) 8076ms
+   ✓ pricing smoke tests (live Supabase) > allows real_time subscriber to access AAPL.O real_time price  1809ms
+   ✓ pricing smoke tests (live Supabase) > denies delayed subscriber requesting real_time latency  1278ms
+   ✓ pricing smoke tests (live Supabase) > denies Kyoto Research Terminal by region for delayed tier  1273ms
+   ✓ pricing smoke tests (live Supabase) > denies delayed subscriber for DAX index asset class  1283ms
+   ✓ pricing smoke tests (live Supabase) > denies end-of-day AMER subscriber by region  1086ms
+
+ Test Files  8 passed (8)
+      Tests  35 passed (35)
+   Start at  13:47:45
+   Duration  8.42s (transform 268ms, setup 0ms, collect 914ms, tests 8.24s, environment 1ms, prepare 477ms)
+

@@ -1,0 +1,245 @@
+openapi: 3.1.0
+info:
+  title: Business Data API - Market Data v1
+  version: 1.0.0
+  description: |
+    Governed market reference and pricing APIs with entitlement checks, audit logging,
+    and latency-aware caching. Subscriber tier, region, and asset class are resolved
+    server-side; clients must not supply trusted entitlement values.
+servers:
+  - url: http://localhost:3000
+    description: Local development
+paths:
+  /api/v1/pricing/instruments/{ticker}/prices:
+    get:
+      operationId: getInstrumentPrice
+      summary: Get instrument price at requested latency
+      parameters:
+        - name: ticker
+          in: path
+          required: true
+          schema:
+            type: string
+          example: AAPL.O
+        - name: subscriber_id
+          in: query
+          required: false
+          description: Preferred subscriber identity. Falls back to x-subscriber-id header when omitted.
+          schema:
+            type: string
+            format: uuid
+        - name: x-subscriber-id
+          in: header
+          required: false
+          description: Subscriber identity fallback when subscriber_id query parameter is omitted.
+          schema:
+            type: string
+            format: uuid
+        - name: latency
+          in: query
+          required: true
+          schema:
+            type: string
+            enum: [real_time, delayed, eod]
+        - name: redistribution
+          in: query
+          required: false
+          schema:
+            type: boolean
+            default: false
+        - name: allow_downgrade
+          in: query
+          required: false
+          schema:
+            type: boolean
+            default: false
+      responses:
+        '200':
+          description: Licensed pricing data
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PricingSuccessResponse'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Entitlement denied
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EntitlementErrorResponse'
+        '404':
+          description: Subscriber, instrument, or price not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Audit failure
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/v1/reference/instruments/{ticker}:
+    get:
+      operationId: getInstrumentReference
+      summary: Get governed instrument reference data
+      parameters:
+        - name: ticker
+          in: path
+          required: true
+          schema:
+            type: string
+          example: DAX
+        - name: subscriber_id
+          in: query
+          required: false
+          description: Preferred subscriber identity. Falls back to x-subscriber-id header when omitted.
+          schema:
+            type: string
+            format: uuid
+        - name: x-subscriber-id
+          in: header
+          required: false
+          description: Subscriber identity fallback when subscriber_id query parameter is omitted.
+          schema:
+            type: string
+            format: uuid
+        - name: redistribution
+          in: query
+          required: false
+          schema:
+            type: boolean
+            default: false
+      responses:
+        '200':
+          description: Licensed reference data
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReferenceSuccessResponse'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Entitlement denied
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EntitlementErrorResponse'
+        '404':
+          description: Subscriber or instrument not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+components:
+  schemas:
+    PricingSuccessResponse:
+      type: object
+      required:
+        - instrument
+        - price
+        - entitlement
+        - latency_downgraded
+      properties:
+        instrument:
+          $ref: '#/components/schemas/InstrumentSummary'
+        price:
+          type: object
+          required: [value, currency, price_type, as_of_timestamp]
+          properties:
+            value:
+              type: number
+            currency:
+              type: string
+            price_type:
+              type: string
+              enum: [real_time, delayed, eod]
+            as_of_timestamp:
+              type: string
+              format: date-time
+        entitlement:
+          type: object
+          required: [subscriber_id, subscriber_tier, requested_latency, served_latency, redistribution_intent]
+          properties:
+            subscriber_id:
+              type: string
+              format: uuid
+            subscriber_tier:
+              type: string
+              enum: [real_time, delayed_15min, end_of_day]
+            requested_latency:
+              type: string
+              enum: [real_time, delayed, eod]
+            served_latency:
+              type: string
+              enum: [real_time, delayed, eod]
+            redistribution_intent:
+              type: boolean
+        latency_downgraded:
+          type: boolean
+        downgrade_message:
+          type: string
+    ReferenceSuccessResponse:
+      type: object
+      required: [instrument, entitlement]
+      properties:
+        instrument:
+          $ref: '#/components/schemas/InstrumentSummary'
+        entitlement:
+          type: object
+          required: [subscriber_id, subscriber_tier, redistribution_intent]
+          properties:
+            subscriber_id:
+              type: string
+              format: uuid
+            subscriber_tier:
+              type: string
+            redistribution_intent:
+              type: boolean
+    InstrumentSummary:
+      type: object
+      required: [ticker, name, asset_class, exchange, country]
+      properties:
+        ticker:
+          type: string
+        name:
+          type: string
+        asset_class:
+          type: string
+        exchange:
+          type: string
+        country:
+          type: string
+    EntitlementErrorResponse:
+      type: object
+      required: [error, message]
+      properties:
+        error:
+          type: string
+          enum:
+            - SUBSCRIBER_NOT_FOUND
+            - INSTRUMENT_NOT_FOUND
+            - ENTITLEMENT_POLICY_NOT_FOUND
+            - ENTITLEMENT_ASSET_CLASS_DENIED
+            - ENTITLEMENT_LATENCY_DENIED
+            - ENTITLEMENT_REGION_DENIED
+            - ENTITLEMENT_REDISTRIBUTION_DENIED
+        message:
+          type: string
+    ErrorResponse:
+      type: object
+      required: [error, message]
+      properties:
+        error:
+          type: string
+        message:
+          type: string
